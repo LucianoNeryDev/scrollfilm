@@ -64,7 +64,7 @@ Options (all optional, defaults in `DEFAULTS`):
 | `held` | `150` | Milliseconds frames may wait in the decoder, with nothing coming out, before it is flushed. |
 | `fast` | `[2, 4]` | Frames per refresh: from the second number up only keyframes are decoded; below the first, every frame is. |
 | `loads`, `tries` | `3`, `5` | Parts downloading at once, and attempts per part before the film plays without it. |
-| `reducedMotion` | from `prefers-reduced-motion` | `true` makes the film jump straight to the scroll position, with no spring. |
+| `reducedMotion` | from `prefers-reduced-motion` | `true` makes the film jump straight to the scroll position, with no spring. Left out, it follows the visitor's setting, also when it changes while the page is open. It doesn't stop the film following the scroll: see [accessibility](../README.md#accessibility) for showing the poster instead. |
 | `forceCanvas2d` | `false` | Draws with a 2D canvas even where WebGL2 works, for testing the fallback. |
 | `forceVideo` | `false` | Plays through a `<video>` even where WebCodecs works, for testing that path. |
 | `groups` | `8` | Without WebCodecs: groups of pictures (a keyframe and the frames up to the next) kept in the video's buffer. |

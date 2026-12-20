@@ -5,8 +5,9 @@ npx scrollfilm encode INPUT OUT_DIR [options]
 ```
 
 `INPUT` is a video file, or an image sequence pattern such as
-`renders/%04d.png`. `OUT_DIR` receives `manifest.json` and the film in parts
-(`00.bin`, `01.bin`, …). Running it again replaces both.
+`renders/%04d.png`. `OUT_DIR` receives `manifest.json`, the film in parts
+(`00.bin`, `01.bin`, …) and `poster.jpg`, a still of one frame. Running it
+again replaces them.
 
 The encoder needs `ffmpeg` built with libx264 (most builds are), and
 `ffprobe`. From Node:
@@ -29,6 +30,8 @@ const manifest = await encode('flythrough.mp4', 'public/film', { width: 1280, cr
 | `--fps` | `30` | The frame rate of an image sequence. It changes nothing in playback: the scroll is the clock. |
 | `--start`, `--duration`, `--frames` | | Use part of the input. |
 | `--times FILE` | even | A JSON array giving each frame's place in the scroll, from 0 to 1, rising. |
+| `--poster-frame N` | `0` | The frame written as `poster.jpg`, decoded from the film itself so it matches it. Show it while the film loads, where it can't play, and to visitors who ask for reduced motion. |
+| `--no-poster` | | Writes no `poster.jpg` (and removes an old one). |
 
 ## Choosing the settings
 

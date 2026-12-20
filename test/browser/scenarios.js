@@ -143,4 +143,89 @@ export const scenarios = [
       if (open) throw new Error(`${open} frames left open`);
     },
   },
+  {
+    // Left to the visitor's setting, the film follows it when it changes.
+    name: 'reducedMotion follows prefers-reduced-motion as it changes',
+    async run(page, base) {
+      await page.goto(base + PAGE);
+      const before = await page.evaluate(async () => {
+        const { Film } = await import('/src/index.js');
+        window.film = new Film(document.querySelector('canvas'));
+        window.fixed = new Film(document.createElement('canvas'), { reducedMotion: false });
+        return window.film.o.reducedMotion;
+      });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForFunction(() => window.film.o.reducedMotion === true, null, { timeout: 2000 });
+      if (before !== false) throw new Error('reduced motion before it was asked for');
+      if (await page.evaluate(() => window.fixed.o.reducedMotion) !== false) throw new Error('an explicit option was overridden');
+    },
+  },
+  {
+    // The demo with reduced motion: a still, the notes as text and a button,
+    // nothing downloaded until the button is pressed; the keyboard reaches
+    // the skip link, then the button.
+    name: 'demo: reduced motion shows the poster until asked',
+    async run(page, base) {
+      const bins = [];
+      page.on('request', (r) => { if (r.url().endsWith('.bin') || r.url().includes('.bin?')) bins.push(r.url()); });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`${base}/demo/?debug`);
+      await page.waitForSelector('.play:not([hidden])', { timeout: 10000 });
+      const s = await page.evaluate(() => ({
+        still: document.querySelector('.track').classList.contains('is-still'),
+        poster: document.querySelector('.poster').naturalWidth,
+        notes: [...document.querySelectorAll('.notes p')].every((p) => getComputedStyle(p).opacity === '1'),
+      }));
+      if (!s.still || !s.poster || !s.notes) throw new Error(`still view incomplete: ${JSON.stringify(s)}`);
+      if (bins.length) throw new Error('the film downloaded before it was asked for');
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(() => document.activeElement.className) !== 'skip') throw new Error('Tab did not reach the skip link first');
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(() => document.activeElement.className) !== 'play') throw new Error('Tab did not reach the play button');
+      await page.keyboard.press('Enter');
+      await firstFrame(page);
+      if (await page.evaluate(() => document.querySelector('.track').classList.contains('is-still'))) throw new Error('still after Play');
+      if (await page.evaluate(() => window.film.o.reducedMotion) !== true) throw new Error('the film glides despite reduced motion');
+    },
+  },
+  {
+    // The film follows keyboard scrolling (End, Home, Page Down) like any
+    // other, and the skip link moves focus past it.
+    name: 'demo: keyboard scrolling drives the film, the skip link passes it',
+    webcodecs: true,
+    async run(page, base) {
+      await page.goto(`${base}/demo/?debug`);
+      await firstFrame(page, 30000);
+      const atFrame = (f) => page.waitForFunction((f) => {
+        const s = window.film.state();
+        return s.frame === (f < 0 ? window.film.source.n - 1 : f) && s.position === s.target;
+      }, f, { timeout: 20000 });
+      await page.keyboard.press('End');
+      await atFrame(-1);
+      await page.keyboard.press('Home');
+      await atFrame(0);
+      await page.evaluate(() => scrollTo(0, document.querySelector('.track').offsetTop));
+      await page.keyboard.press('PageDown');
+      await page.waitForFunction(() => window.film.goal > 0 && window.film.state().frame > 0, null, { timeout: 20000 });
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      if (await page.evaluate(() => document.activeElement.id) !== 'use') throw new Error('the skip link did not move focus past the film');
+    },
+  },
+  {
+    // A browser with neither WebCodecs nor Media Source Extensions: the
+    // poster, the reason and the notes as text.
+    name: 'demo: without a way to play, the poster and the notes',
+    async run(page, base) {
+      await page.addInitScript(() => { delete globalThis.VideoDecoder; delete globalThis.MediaSource; delete globalThis.ManagedMediaSource; });
+      await page.goto(`${base}/demo/?debug`);
+      await page.waitForFunction(() => document.querySelector('.poster').naturalWidth > 0, null, { timeout: 10000 });
+      const s = await page.evaluate(() => ({
+        text: document.querySelector('.loading').textContent,
+        notes: [...document.querySelectorAll('.notes p')].every((p) => getComputedStyle(p).opacity === '1'),
+      }));
+      if (!/can’t play/.test(s.text) || !s.notes) throw new Error(JSON.stringify(s));
+    },
+  },
 ];

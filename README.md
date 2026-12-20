@@ -84,6 +84,32 @@ the section's top reaches the top of the screen, and the last frame when its
 bottom reaches the bottom. To drive the film yourself, call `film.seek(p)`
 with a value from 0 to 1 and then `film.update()` on every animation frame.
 
+## Accessibility
+
+The film is a picture that moves with the scroll, so the page around it has
+to carry its meaning and offer a way past it. What the demo does, and what we
+suggest:
+
+- **A text alternative.** Keep what the film says in the page as text (the
+  demo's notes are ordinary paragraphs, readable by screen readers whether or
+  not they are on screen), and mark the canvas `aria-hidden="true"`; or give
+  the canvas `role="img"` and an `aria-label`.
+- **Reduced motion.** With `prefers-reduced-motion: reduce` the film moves
+  straight to the scroll position, with no glide; it still follows the scroll.
+  The demo goes further: it shows the poster (`poster.jpg`, written by the
+  encoder) and the notes, downloads nothing, and offers a button to play the
+  film.
+- **A way past it.** A film over many screens of scrolling is long to cross
+  with the keyboard. The demo has a skip link to the content after it.
+- **Keyboard scrolling.** The film follows the page's scroll, so Page Down,
+  Space, the arrow keys, Home and End move it like any other scroll.
+- **A fallback.** Where `supported()` is false or `onError` runs, show the
+  poster and the text.
+
+`npm run test:browser` checks the demo's reduced-motion view, its keyboard
+path and its fallback in Chromium, Firefox and WebKit. It has not been tried
+with a screen reader.
+
 ## Documentation
 
 - [API](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/src/branch/master/docs/api.md): the `Film` class, its options and its hooks (overlays,

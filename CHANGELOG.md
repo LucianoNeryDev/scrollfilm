@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scrollfilm encode` writes `poster.jpg`, a still of one frame decoded from
+  the film itself, and names it in the manifest (`poster`).
+  `--poster-frame N` picks the frame, `--no-poster` leaves it out.
+
+### Changed
+
+- Left out of the options, `reducedMotion` now follows
+  `prefers-reduced-motion` while the page is open, not only as it was when
+  the module loaded.
+- The demo is easier to use without a mouse and without motion: a skip link
+  past the film; with reduced motion asked for, the poster and the notes as
+  text, and a button to play the film; where the film can't play, the poster
+  and the notes instead of a message alone.
+
 ### Fixed
 
 - A decoder that accepted the film and then failed on every frame was
