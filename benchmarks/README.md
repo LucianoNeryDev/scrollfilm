@@ -97,8 +97,9 @@ scroll's frame and the frame on screen) and `summary.md`.
 
 Latest: [2026-12-20, Ryzen 7 5825U, headless](results/2026-12-20-ryzen7-5825u-headless/summary.md),
 5 runs of each implementation in Chromium 159, Firefox 159 and WebKit 27.2
-(Playwright 1.65.1). Medians, with the full tables and the raw data behind
-the link. What they show, within the limits above:
+(Playwright 1.65.1), of the library at commit `014a51c` (dev after the
+decoder and teardown fixes; later changes don't touch playback). Medians,
+with the full tables and the raw data behind the link. What they show, within the limits above:
 
 - **Software WebGL is the bottleneck in Chromium here, not decoding.** With
   SwiftShader, uploading each decoded frame to a WebGL texture held the page

@@ -9,7 +9,7 @@
 // CPU time of the browser's processes from /proc. Runs are interleaved
 // (run 1 of every browser and implementation, then run 2, ...) to spread the
 // host's background load across them.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { cpus, freemem, loadavg, release, totalmem } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -238,7 +238,8 @@ const pw = JSON.parse(readFileSync(`${root}node_modules/playwright/package.json`
 const sizes = JSON.parse(readFileSync(`${root}benchmarks/media/sizes.json`, 'utf8'));
 const host = {
   cpu: cpus()[0].model, cores: cpus().length, memoryGiB: +(totalmem() / 2 ** 30).toFixed(1), kernel: release(),
-  node: process.version, playwright: pw, scrollfilm: pkg.version, headless: true, gpu: 'none: SwiftShader (Chromium), software (Firefox, WebKit)',
+  node: process.version, playwright: pw, scrollfilm: pkg.version,
+  commit: spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root }).stdout?.toString().trim() || null, headless: true, gpu: 'none: SwiftShader (Chromium), software (Firefox, WebKit)',
 };
 const date = new Date().toISOString();
 for (const r of results) r.date = date;
