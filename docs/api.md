@@ -84,8 +84,10 @@ parts are fetched from the same folder) or an object
 - `version` (optional) is added to the part URLs as `?v=`.
 
 The download starts at the part holding the current scroll position. The
-returned promise resolves once every part has downloaded, or failed for good.
-Frames show as soon as their own part is in.
+returned promise resolves once every part has downloaded, or failed for good,
+or the film is destroyed. Frames show as soon as their own part is in. When
+`load()` is called again before an earlier call has its manifest, the latest
+call wins and the earlier one resolves at once, without switching.
 
 Loading a second source switches to it. The first stays in memory, so
 switching back is instant. Use this for a portrait and a landscape film:
@@ -120,13 +122,16 @@ when an overlay has changed.
 ### `film.state()`
 
 A snapshot for debugging: the renderer, how the film plays (`backend`:
-`'webcodecs'` or `'video'`), the frame on screen, the film's
+`'webcodecs'` or `'video'`), the decoder's `acceleration` preference
+(`'no-preference'`, or `'prefer-software'` after a decoder gave no frame),
+the frame on screen, the film's
 position and the scroll's target in frames, travelling or not, the decoded
 frames, and the bytes and parts downloaded.
 
 ### `film.destroy()`
 
-Stops decoding, frees the textures and closes the decoder.
+Stops the `follow()` loop, cancels downloads, closes the decoder (or removes
+the `<video>`) and frees the textures. The film can't be used again.
 
 ## Properties
 
@@ -143,7 +148,7 @@ Stops decoding, frees the textures and closes the decoder.
 ```js
 film.onProgress = (got, total) => {};      // as the film downloads
 film.onDraw = ({ frame, position, time, target }) => {};  // after each draw
-film.onError = (error) => {};              // the decoder failed five times
+film.onError = (error) => {};              // after the sixth decoder failure
 film.overlay = (draw, info) => {           // more images over the frame
   draw(eveningStill, 0.6);                 // an <img>, ImageBitmap or canvas, at an opacity
 };

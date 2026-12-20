@@ -20,7 +20,9 @@ export function openSeeker(source, { onFrame, onError, groups = 8, patience = 20
   el.style.display = 'none'; // until the film puts it in place
   document.body.append(el);
   const ms = new MediaSource();
-  el.src = URL.createObjectURL(ms);
+  let url = URL.createObjectURL(ms);
+  el.src = url;
+  const revoke = () => { if (url) { URL.revokeObjectURL(url); url = null; } };
 
   const group = (i) => { // the index in keys of the keyframe at or before i
     let lo = 0, hi = keys.length - 1;
@@ -88,6 +90,7 @@ export function openSeeker(source, { onFrame, onError, groups = 8, patience = 20
     close() {
       closed = true;
       clearTimeout(seekTimer);
+      revoke(); // closed before the MediaSource opened, the URL would keep it alive
       el.removeAttribute('src');
       el.load();
       el.remove();
@@ -150,7 +153,7 @@ export function openSeeker(source, { onFrame, onError, groups = 8, patience = 20
   el.addEventListener('seeked', shown);
   el.addEventListener('error', () => fail(el.error));
   ms.addEventListener('sourceopen', () => {
-    URL.revokeObjectURL(el.src);
+    revoke();
     try {
       ms.duration = n * TICKS / TIMESCALE;
       sb = ms.addSourceBuffer(typeOf(v));
