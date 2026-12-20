@@ -4,6 +4,9 @@
 import { Film, supported, playback, DEFAULTS, fitRect, framePos, timeAt, evenTimes } from 'scrollfilm';
 ```
 
+This page follows the repository. Items marked *unreleased* are not in the
+latest npm release, 0.3.0.
+
 The package is plain ES modules with no dependencies and no build step. It
 plays with WebCodecs, or without it through Media Source Extensions and a
 `<video>` (see below). The encoder (`scrollfilm/encoder`) runs in
@@ -64,7 +67,7 @@ Options (all optional, defaults in `DEFAULTS`):
 | `held` | `150` | Milliseconds frames may wait in the decoder, with nothing coming out, before it is flushed. |
 | `fast` | `[2, 4]` | Frames per refresh: from the second number up only keyframes are decoded; below the first, every frame is. |
 | `loads`, `tries` | `3`, `5` | Parts downloading at once, and attempts per part before the film plays without it. |
-| `reducedMotion` | from `prefers-reduced-motion` | `true` makes the film jump straight to the scroll position, with no spring. Left out, it follows the visitor's setting, also when it changes while the page is open. It doesn't stop the film following the scroll: see [accessibility](../README.md#accessibility) for showing the poster instead. |
+| `reducedMotion` | from `prefers-reduced-motion` | `true` makes the film jump straight to the scroll position, with no spring. Left out, it follows the visitor's setting, also when it changes while the page is open (*unreleased*; 0.3.0 reads it once). It doesn't stop the film following the scroll: see [accessibility](../README.md#accessibility) for showing the poster instead. |
 | `forceCanvas2d` | `false` | Draws with a 2D canvas even where WebGL2 works, for testing the fallback. |
 | `forceVideo` | `false` | Plays through a `<video>` even where WebCodecs works, for testing that path. |
 | `groups` | `8` | Without WebCodecs: groups of pictures (a keyframe and the frames up to the next) kept in the video's buffer. |
@@ -123,7 +126,7 @@ when an overlay has changed.
 
 A snapshot for debugging: the renderer, how the film plays (`backend`:
 `'webcodecs'` or `'video'`), the decoder's `acceleration` preference
-(`'no-preference'`, or `'prefer-software'` after a decoder gave no frame),
+(*unreleased*: `'no-preference'`, or `'prefer-software'` after a decoder gave no frame),
 the frame on screen, the film's
 position and the scroll's target in frames, travelling or not, the decoded
 frames, and the bytes and parts downloaded.

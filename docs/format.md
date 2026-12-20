@@ -32,7 +32,7 @@ There are no start codes and no container.
 | `parts` | The first frame of each part. Part `p` holds frames `parts[p]` up to `parts[p + 1] - 1`, back to back. |
 | `keys` | The keyframes, rising. The first frame must be one. |
 | `times` | Optional. Each frame's place in the scroll, from 0 to 1, rising. Without it, frames are evenly spaced. |
-| `poster` | Optional. The file name, in the film's folder, of a JPEG still of one frame (written by the encoder as `poster.jpg`). The player doesn't use it; it is for the page. |
+| `poster` | Optional, *unreleased*. The file name, in the film's folder, of a JPEG still of one frame (written by the encoder as `poster.jpg`). The player doesn't use it; it is for the page. |
 | `v` | Optional. A version of the parts' contents. The player adds it to part URLs as `?v=`, so a re-encoded film never comes from a stale cache. |
 
 The stream must have no B-frames: the player decodes frames in the order they
