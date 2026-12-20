@@ -19,10 +19,16 @@ if (film) {
   cpSync(film, demoFilm, { recursive: true });
 }
 const PORT = 5195;
-const server = spawn(process.execPath, [`${root}scripts/serve.js`, 'demo', String(PORT)], { stdio: 'ignore' });
+// Resolves once the server listens; fails if it exits first (its port taken
+// by another server would otherwise answer the requests unnoticed).
+const listening = (server, port) => new Promise((ok, fail) => {
+  server.stdout.once('data', ok);
+  server.once('exit', (code) => fail(new Error(`the test server on port ${port} exited (${code}): is the port in use?`)));
+});
+const server = spawn(process.execPath, [`${root}scripts/serve.js`, 'demo', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
 const shots = mkdtempSync(join(tmpdir(), 'scrollfilm-capture-'));
 try {
-  await new Promise((r) => setTimeout(r, 500));
+  await listening(server, PORT);
   const browser = await firefox.launch();
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.goto(`http://localhost:${PORT}/demo/?debug`);

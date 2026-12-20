@@ -12,8 +12,14 @@ import { chromium, firefox, webkit } from 'playwright';
 import { scenarios } from '../test/browser/scenarios.js';
 
 const PORT = 5199;
-const server = spawn(process.execPath, [new URL('./serve.js', import.meta.url).pathname, 'demo', String(PORT)], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 500));
+// Resolves once the server listens; fails if it exits first (its port taken
+// by another server would otherwise answer the requests unnoticed).
+const listening = (server, port) => new Promise((ok, fail) => {
+  server.stdout.once('data', ok);
+  server.once('exit', (code) => fail(new Error(`the test server on port ${port} exited (${code}): is the port in use?`)));
+});
+const server = spawn(process.execPath, [new URL('./serve.js', import.meta.url).pathname, 'demo', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
+await listening(server, PORT);
 const origin = `http://localhost:${PORT}`;
 const base = `${origin}/demo/?debug`;
 const SWIFTSHADER = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];

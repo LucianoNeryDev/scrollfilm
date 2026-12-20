@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The demo page had no `main` landmark (found by axe-core 4.14.1, its only
   violation; none remain in the default and reduced-motion views).
+- `npm run test:browser` and the benchmark went on against whatever server
+  already held their port; they now stop with an error.
 - A decoder that accepted the film and then failed on every frame was
   restarted the same way five times, and the film never showed. Chromium's
   GPU decoder does this under SwiftShader (seen in headless Chromium 143).
