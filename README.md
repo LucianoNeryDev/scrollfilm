@@ -1,12 +1,30 @@
 # scrollfilm
 
-A film you scrub with the scroll, smooth on a cheap phone.
+A film you scrub with the scroll, smooth on a cheap phone: a JavaScript
+player that decodes H.264 with WebCodecs around the playhead and draws it
+with WebGL, with a `<video>` fallback where WebCodecs is missing, and a
+command that encodes any video for it.
+
+[![The scrollfilm demo: a generated test film scrubbed by the scroll, with the player's readout and a caption](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/raw/branch/master/docs/media/demo.webp)](https://scrollfilm.lucianonery.dev)
+
+```sh
+npm install scrollfilm
+```
+
+- **Live demo:** <https://scrollfilm.lucianonery.dev> (an excerpt of the
+  Residenza Vela film). The capture above is the same demo with a generated
+  test film, recorded by `scripts/capture.js`.
+- **Public use:** [Residenza Vela](https://residenza-vela.lucianonery.dev), a
+  2,399-frame architectural fly-through. It is a demonstration site by the
+  author (the building is invented), and the only public site known to use
+  scrollfilm.
+- **Write-up:** [how it was built and measured](https://lucianonery.dev/blog/scrollfilm).
+- **Release:** 0.3.0 on npm (2026-11-27). This README follows the
+  repository; what is marked *unreleased* is not in 0.3.0 (see the
+  [changelog](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/src/branch/master/CHANGELOG.md)).
 
 scrollfilm plays a video frame by frame as the page scrolls, forwards and
-back, at any speed. You can see it running on the
-[Residenza Vela](https://residenza-vela.lucianonery.dev) site, a 2,399-frame
-architectural fly-through. The demo is at
-<https://scrollfilm.lucianonery.dev>.
+back, at any speed.
 
 The usual ways to do this both break down on phones. Seeking a `<video>`
 element stutters, because browsers aren't built to seek on every scroll
@@ -27,7 +45,9 @@ scrollfilm keeps the film as H.264 and decodes it itself with
 
 ## Measured on a Galaxy A14
 
-These numbers come from real finger swipes (`adb shell input swipe`) on a
+These are the author's measurements from November 2026, not reproduced by
+the scripts in this repository (the [benchmarks](#benchmarks) are; they run
+on a desktop). They come from real finger swipes (`adb shell input swipe`) on a
 low-end Android phone (Helio G80, 60 Hz), with the Residenza Vela film at
 864×1536.
 
@@ -61,7 +81,8 @@ npx scrollfilm encode flythrough.mp4 public/film --width 1280
 ```
 
 This writes `public/film/manifest.json` and the film in parts of at most
-16 MiB (`00.bin`, `01.bin`, …).
+16 MiB (`00.bin`, `01.bin`, …), and (*unreleased*) `poster.jpg`, a still to
+show where the film can't play.
 
 ```html
 <section class="track" style="height: 800vh">
@@ -96,8 +117,10 @@ suggest:
   the canvas `role="img"` and an `aria-label`.
 - **Reduced motion.** With `prefers-reduced-motion: reduce` the film moves
   straight to the scroll position, with no glide; it still follows the scroll.
+  (*Unreleased:* it also follows a change of the setting while the page is
+  open; 0.3.0 reads it once.)
   The demo goes further: it shows the poster (`poster.jpg`, written by the
-  encoder) and the notes, downloads nothing, and offers a button to play the
+  encoder, *unreleased*) and the notes, downloads nothing, and offers a button to play the
   film.
 - **A way past it.** A film over many screens of scrolling is long to cross
   with the keyboard. The demo has a skip link to the content after it.
@@ -150,16 +173,30 @@ cached for long and a new release still reaches every visitor.
 ```sh
 npm test              # unit tests and an ffmpeg encode
 npm run test:browser  # the demo in Chromium (WebGL and 2D), Firefox and WebKit, and through a <video>,
-                      # plus error and teardown checks, headless
+                      # plus error, teardown and accessibility checks, headless
 ```
+
+`test:browser` needs `npm run demo:film` first and Playwright's browsers
+(`npx playwright install chromium chromium-headless-shell firefox webkit`).
+It fails if no browser launches. `node scripts/capture.js [FILM_DIR]`
+records the capture at the top of this page.
+
+## Browser support
+
+The full player needs `VideoDecoder` (Chrome and Edge 94, desktop Firefox
+130, Safari 16.4 or later, according to MDN); the `<video>` path needs Media
+Source Extensions with H.264. What has actually been tested, and what hasn't
+(Safari on any Apple device, most Android phones, real GPUs, screen readers),
+is in [compatibility](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/src/branch/master/docs/compatibility.md).
 
 ## Status
 
-The player has been used in production on one site, and has been measured on
-a low-end Android phone (Chrome and Firefox) and in desktop Chromium, Firefox
-and WebKit. It hasn't
-yet been tried on a real iPhone. It is maintained for our own needs; issues
-and pull requests are welcome, with no support commitment.
+One public site uses scrollfilm, the author's Residenza Vela demonstration;
+no other deployments are known. It has been measured by hand on one low-end
+Android phone (Chrome and Firefox), and is tested automatically in headless
+Chromium, Firefox and WebKit on Linux. It hasn't been tried on an iPhone or
+any Apple device. It is maintained for our own needs; issues and pull
+requests are welcome, with no support commitment.
 
 ## License and credit
 

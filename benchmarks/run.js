@@ -31,8 +31,14 @@ const TYPES = { chromium, firefox, webkit };
 const ARGS = { chromium: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], firefox: [], webkit: [] };
 const PORT = 5198;
 const root = new URL('..', import.meta.url).pathname;
-const server = spawn(process.execPath, [`${root}scripts/serve.js`, 'benchmarks', String(PORT)], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 500));
+// Resolves once the server listens; fails if it exits first (its port taken
+// by another server would otherwise answer the requests unnoticed).
+const listening = (server, port) => new Promise((ok, fail) => {
+  server.stdout.once('data', ok);
+  server.once('exit', (code) => fail(new Error(`the test server on port ${port} exited (${code}): is the port in use?`)));
+});
+const server = spawn(process.execPath, [`${root}scripts/serve.js`, 'benchmarks', String(PORT)], { stdio: ['ignore', 'pipe', 'inherit'] });
+await listening(server, PORT);
 
 // ---------- the browser's processes, from /proc ----------
 const CLK = 100; // USER_HZ on Linux
