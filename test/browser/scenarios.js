@@ -9,6 +9,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Frames the page has drawn: waits for the first.
 const firstFrame = (page, timeout = 20000) => page.waitForFunction(() => window.film?.frame >= 0, null, { timeout });
 
+// The demo scenarios need a film with a poster (npm run demo:film).
+async function needPoster(page, base) {
+  const r = await page.request.head(`${base}/demo/film/poster.jpg`);
+  if (!r.ok()) throw new Error('demo/film has no poster.jpg: run npm run demo:film again');
+}
+
 export const scenarios = [
   {
     // A decoder that takes the configuration and then fails on every frame,
@@ -166,6 +172,7 @@ export const scenarios = [
     // the skip link, then the button.
     name: 'demo: reduced motion shows the poster until asked',
     async run(page, base) {
+      await needPoster(page, base);
       const bins = [];
       page.on('request', (r) => { if (r.url().endsWith('.bin') || r.url().includes('.bin?')) bins.push(r.url()); });
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -218,6 +225,7 @@ export const scenarios = [
     // poster, the reason and the notes as text.
     name: 'demo: without a way to play, the poster and the notes',
     async run(page, base) {
+      await needPoster(page, base);
       await page.addInitScript(() => { delete globalThis.VideoDecoder; delete globalThis.MediaSource; delete globalThis.ManagedMediaSource; });
       await page.goto(`${base}/demo/?debug`);
       await page.waitForFunction(() => document.querySelector('.poster').naturalWidth > 0, null, { timeout: 10000 });

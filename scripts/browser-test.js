@@ -123,6 +123,7 @@ await run('webkit', check, webkit);
 // Without WebCodecs: the same film through Media Source Extensions and a <video>.
 await run('chromium-video', check, chromium, SWIFTSHADER, '&video');
 await run('firefox-video', check, firefox, [], '&video');
+await run('webkit-video', check, webkit, [], '&video');
 await run('chromium-scenarios', checkScenarios, chromium, SWIFTSHADER);
 await run('firefox-scenarios', checkScenarios, firefox);
 await run('webkit-scenarios', checkScenarios, webkit);
