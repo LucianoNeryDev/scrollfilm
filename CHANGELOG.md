@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scrollfilm encode` writes `poster.jpg`, a still of one frame decoded from
   the film itself, and names it in the manifest (`poster`).
   `--poster-frame N` picks the frame, `--no-poster` leaves it out.
+- `benchmarks/`: a reproducible comparison with a plain `<video>` and a JPEG
+  sequence in headless Chromium, Firefox and WebKit, with the raw results of
+  a first run (not part of the package).
 
 ### Changed
 

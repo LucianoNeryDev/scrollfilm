@@ -110,6 +110,17 @@ suggest:
 path and its fallback in Chromium, Firefox and WebKit. It has not been tried
 with a screen reader.
 
+## Benchmarks
+
+[`benchmarks/`](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/src/branch/master/benchmarks)
+compares scrollfilm with a plain `<video>` scrubbed through `currentTime` and
+with a JPEG sequence, on the same film, in headless Chromium, Firefox and
+WebKit: frame times, dropped frames, how often the picture changes, lag,
+jump latency, CPU time, memory and download size, with the raw data and the
+script that reproduces them. Those runs use software rendering on a desktop
+CPU and say nothing about phones or real GPUs; the phone numbers above are
+separate.
+
 ## Documentation
 
 - [API](https://git.lucianonery.dev/LucianoNeryDev/scrollfilm/src/branch/master/docs/api.md): the `Film` class, its options and its hooks (overlays,
