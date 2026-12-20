@@ -28,6 +28,7 @@ export function openSource(src, { loads = 3, tries = 5, onChange = () => {} } = 
     return { p, size, buf: null, got: 0, state: 'none', tries: 0 };
   });
   const query = src.version ? `?v=${encodeURIComponent(src.version)}` : '';
+  const abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const source = {
     base: src.base,
     video,
@@ -59,13 +60,19 @@ export function openSource(src, { loads = 3, tries = 5, onChange = () => {} } = 
       pump();
       return source.done;
     },
+    // Cancels the downloads under way; done resolves with what is in.
+    close() {
+      source.closed = true;
+      abort?.abort();
+      finish(source);
+    },
   };
   let finish;
   source.done = new Promise((r) => { finish = r; });
 
   // A part streams in, counted as it comes, so progress moves with every byte.
   async function load(part) {
-    const r = await fetch(`${src.base}${pad(part.p)}.bin${query}`);
+    const r = await fetch(`${src.base}${pad(part.p)}.bin${query}`, { signal: abort?.signal });
     if (!r.ok || !r.body) throw new Error(r.status);
     const buf = new Uint8Array(part.size);
     const reader = r.body.getReader();
@@ -99,7 +106,7 @@ export function openSource(src, { loads = 3, tries = 5, onChange = () => {} } = 
           // Back off and try again: 0.5, 1, 2, 4 s. After the last try the
           // film plays without these frames, showing their neighbours.
           part.state = part.tries >= tries ? 'failed' : 'waiting';
-          if (part.state === 'waiting') setTimeout(() => { part.state = 'none'; pump(); }, 250 * 2 ** part.tries);
+          if (part.state === 'waiting' && !source.closed) setTimeout(() => { part.state = 'none'; pump(); }, 250 * 2 ** part.tries);
         })
         .finally(() => {
           source.loading--;

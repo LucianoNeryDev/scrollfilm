@@ -112,7 +112,8 @@ cached for long and a new release still reaches every visitor.
 
 ```sh
 npm test              # unit tests and an ffmpeg encode
-npm run test:browser  # the demo in Chromium (WebGL and 2D), Firefox and WebKit, and through a <video>, headless
+npm run test:browser  # the demo in Chromium (WebGL and 2D), Firefox and WebKit, and through a <video>,
+                      # plus error and teardown checks, headless
 ```
 
 ## Status
