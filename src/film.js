@@ -116,6 +116,14 @@ export class Film {
     this.has = (i) => this.decoded.has(i);
     this.renderer = null; // made by load(), once it is known how the film plays
     this.videoFrame = -1; // without WebCodecs: the frame the video shows
+    // Unless the page decides, the film follows the visitor's motion
+    // setting, also when it changes while the page is open.
+    if (!('reducedMotion' in options) && typeof matchMedia !== 'undefined') {
+      this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+      this.onMotion = () => { this.o.reducedMotion = this.motion.matches; };
+      this.onMotion();
+      this.motion.addEventListener?.('change', this.onMotion);
+    }
     if (typeof ResizeObserver !== 'undefined') {
       this.resizer = new ResizeObserver(() => this.resize());
       this.resizer.observe(canvas);
@@ -554,6 +562,7 @@ export class Film {
     this.destroyed = true;
     this.active = false;
     this.resizer?.disconnect();
+    this.motion?.removeEventListener?.('change', this.onMotion);
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.seeker?.close();
     this.seeker = null;

@@ -15,6 +15,15 @@ body {
 }
 a { color: var(--ink); text-underline-offset: 3px; }
 a:hover { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.skip {
+  position: absolute; left: 16px; top: 16px; z-index: 10; padding: 10px 14px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+.track:focus { outline: none; }
 
 .intro, .outro { max-width: 44rem; margin: 0 auto; padding: 18vh 24px 14vh; }
 .intro { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
@@ -30,6 +39,23 @@ h2 { margin: 0 0 1rem; font-size: 1.6rem; letter-spacing: -0.01em; }
 .track { position: relative; height: 900vh; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .film { display: block; width: 100%; height: 100%; background: #000; }
+.poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 20px;
+  font: inherit; color: var(--bg); background: var(--ink); border: 0; border-radius: 10px; cursor: pointer;
+}
+
+/* The film doesn't play (no decoder, or reduced motion asked for): a still,
+   with every note readable under it, and no long scroll to cross. */
+.track.is-still { height: auto; }
+.is-still .stage { position: relative; height: auto; overflow: visible; }
+.is-still .film, .is-still .hud, .is-still .bar { display: none; }
+.is-still .poster { position: static; display: block; aspect-ratio: 16 / 9; max-height: 100svh; }
+.is-still .poster[hidden] { display: none; }
+.is-still .play { top: 40%; }
+.is-still .loading { position: static; background: none; padding: 24px; }
+.is-still .notes { max-width: 44rem; margin: 0 auto; padding: 8px 24px 0; }
+.is-still .notes p { position: static; opacity: 1; transform: none; transition: none; margin: 0 0 12px; max-width: none; }
 
 .loading {
   position: absolute; inset: 0; display: grid; place-items: center;
