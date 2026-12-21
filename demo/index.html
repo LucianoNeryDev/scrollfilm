@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="demo.css">
 </head>
 <body>
+  <a class="skip" href="#use">Skip the film</a>
+  <main>
   <header class="intro">
     <p class="kicker">scrollfilm</p>
     <h1>A film you scrub with the scroll</h1>
@@ -17,10 +19,12 @@
     <p class="hint" aria-hidden="true">Scroll ↓</p>
   </header>
 
-  <section class="track" aria-label="Film">
+  <section class="track" aria-label="Film" tabindex="-1">
     <div class="stage">
       <canvas class="film" aria-hidden="true"></canvas>
+      <img class="poster" alt="" hidden>
       <div class="loading" role="status">Loading the film <span class="pct">0%</span></div>
+      <button class="play" type="button" hidden>Play the film with the scroll</button>
       <aside class="hud" aria-hidden="true">
         <div><span>frame</span><b class="h-frame">–</b></div>
         <div><span>decoded</span><b class="h-decoded">–</b></div>
@@ -36,9 +40,10 @@
       <div class="bar" aria-hidden="true"><span></span></div>
     </div>
   </section>
+  </main>
 
   <footer class="outro">
-    <h2>Use it</h2>
+    <h2 id="use" tabindex="-1">Use it</h2>
     <pre><code>npx scrollfilm encode film.mp4 public/film --width 1280</code></pre>
     <pre><code>import { Film } from 'scrollfilm';
 

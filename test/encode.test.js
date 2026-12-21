@@ -34,6 +34,16 @@ test('encodes a clip into parts with a keyframe every gop frames', { skip: !ffmp
       total += size;
     }
     assert.equal(total, film.sizes.reduce((a, b) => a + b, 0));
+    // The poster: a JPEG of frame 0 at the film's size.
+    assert.equal(film.poster, 'poster.jpg');
+    const jpeg = await readFile(join(out, 'poster.jpg'));
+    assert.deepEqual([...jpeg.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+    const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', join(out, 'poster.jpg')]);
+    assert.equal(String(probe.stdout).trim(), '160,120');
+    // Without one, an old poster goes.
+    const again = await encode(clip, out, { width: 160, gop: 8, preset: 'veryfast', poster: false });
+    assert.equal(again.poster, undefined);
+    await assert.rejects(stat(join(out, 'poster.jpg')));
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

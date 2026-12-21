@@ -1,12 +1,21 @@
 {
   "name": "scrollfilm",
   "version": "0.3.0",
-  "description": "Scroll-scrubbed video for the web: H.264 decoded with WebCodecs around the playhead, drawn with WebGL, smooth on low-end phones.",
+  "description": "Scroll-scrubbed video for the web: H.264 decoded with WebCodecs around the playhead and drawn with WebGL, with a <video> fallback, smooth on low-end phones. Includes an ffmpeg-based encoder.",
   "type": "module",
   "exports": {
-    ".": "./src/index.js",
-    "./encoder": "./src/encoder/encode.js"
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./encoder": {
+      "types": "./src/encoder/encode.d.ts",
+      "default": "./src/encoder/encode.js"
+    },
+    "./package.json": "./package.json"
   },
+  "types": "./src/index.d.ts",
+  "sideEffects": false,
   "bin": {
     "scrollfilm": "bin/scrollfilm.js"
   },
@@ -14,6 +23,7 @@
     "src",
     "bin",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
@@ -29,12 +39,21 @@
   "keywords": [
     "scroll",
     "scrollytelling",
+    "scroll-animation",
+    "scroll-driven",
     "video",
+    "video-scrubbing",
     "scrub",
+    "frame-by-frame",
     "webcodecs",
+    "videodecoder",
     "webgl",
+    "webgl2",
     "h264",
-    "image-sequence"
+    "media-source-extensions",
+    "canvas",
+    "image-sequence",
+    "ffmpeg"
   ],
   "author": "Luciano Nery <luciano@lucianonery.dev> (https://lucianonery.dev)",
   "license": "MIT",

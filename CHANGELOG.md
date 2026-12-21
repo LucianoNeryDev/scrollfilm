@@ -7,7 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `scrollfilm encode` writes `poster.jpg`, a still of one frame decoded from
+  the film itself, and names it in the manifest (`poster`).
+  `--poster-frame N` picks the frame, `--no-poster` leaves it out.
+- TypeScript declarations for `scrollfilm` and `scrollfilm/encoder`, named
+  in `exports` and `types`.
+- `benchmarks/`: a reproducible comparison with a plain `<video>` and a JPEG
+  sequence in headless Chromium, Firefox and WebKit, with the raw results of
+  a first run (not part of the package).
+
+### Changed
+
+- Left out of the options, `reducedMotion` now follows
+  `prefers-reduced-motion` while the page is open, not only as it was when
+  the module loaded.
+- The demo is easier to use without a mouse and without motion: a skip link
+  past the film; with reduced motion asked for, the poster and the notes as
+  text, and a button to play the film; where the film can't play, the poster
+  and the notes instead of a message alone.
+
 ### Fixed
+
+- The demo page had no `main` landmark (found by axe-core 4.14.1, its only
+  violation; none remain in the default and reduced-motion views).
+- `npm run test:browser` and the benchmark went on against whatever server
+  already held their port; they now stop with an error.
+- A decoder that accepted the film and then failed on every frame was
+  restarted the same way five times, and the film never showed. Chromium's
+  GPU decoder does this under SwiftShader (seen in headless Chromium 143).
+  The next decoder now prefers software after a decoder that gave no frame,
+  and `film.state().acceleration` says which.
+- `destroy()` left a running `follow()` loop refreshing a dead film (and, on
+  the `<video>` path, putting the removed `<video>` back in the page); it
+  let downloads run on, and the promise of a `load()` still downloading never
+  settled. It now ends the loop, cancels the downloads and settles `load()`.
+- Two `load()` calls in a row could end on the first when its manifest
+  answered last; the latest call now wins.
+- A decoded frame whose upload threw was never closed, which can stall a
+  hardware decoder.
+- On the `<video>` path, a film destroyed before its `MediaSource` opened kept
+  the object URL, and the `MediaSource`, alive.
+- `npm run test:browser` passed when no browser could launch. It now fails
+  when nothing was tested, and also checks the error and teardown paths above
+  in Chromium, Firefox and WebKit.
 
 - The demo site could go on running the previous release's scripts for hours,
   where the host told browsers to keep `.js` files (Firefox for Android kept

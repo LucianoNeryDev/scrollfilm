@@ -58,5 +58,9 @@ writeFileSync(`${site}_headers`, `/
   Cache-Control: no-cache
 /film/manifest.json
   Cache-Control: no-cache
+/film/*/poster.jpg
+  Cache-Control: no-cache
+/film/poster.jpg
+  Cache-Control: no-cache
 `);
 console.log(`site/ ready (${app})`);

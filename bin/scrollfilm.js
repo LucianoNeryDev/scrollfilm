@@ -8,7 +8,8 @@ import { encode, ENCODE_DEFAULTS } from '../src/encoder/encode.js';
 const HELP = `Usage: scrollfilm encode INPUT OUT_DIR [options]
 
 INPUT is a video file or an image sequence pattern such as frames/%04d.png.
-OUT_DIR gets manifest.json and the film in parts (00.bin, 01.bin, ...).
+OUT_DIR gets manifest.json, the film in parts (00.bin, 01.bin, ...) and
+poster.jpg, a still of the first frame.
 
 Options:
   --width N        output width (keeps the aspect if --height is not given)
@@ -23,6 +24,8 @@ Options:
   --duration S     seconds of the input to use
   --frames N       frames at most
   --times FILE     JSON array: each frame's place in the scroll, 0 to 1, rising
+  --poster-frame N the frame written as poster.jpg (default 0)
+  --no-poster      write no poster.jpg
   -h, --help       this help
 `;
 
@@ -32,6 +35,7 @@ const { values, positionals } = parseArgs({
     width: { type: 'string' }, height: { type: 'string' }, crf: { type: 'string' }, gop: { type: 'string' },
     preset: { type: 'string' }, level: { type: 'string' }, 'part-mb': { type: 'string' }, fps: { type: 'string' },
     start: { type: 'string' }, duration: { type: 'string' }, frames: { type: 'string' }, times: { type: 'string' },
+    'poster-frame': { type: 'string' }, 'no-poster': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' },
   },
 });
@@ -47,6 +51,7 @@ const options = Object.fromEntries(Object.entries({
   width: num('width'), height: num('height'), crf: num('crf'), gop: num('gop'), preset: values.preset,
   level: values.level, fps: num('fps'), start: num('start'), duration: num('duration'), frames: num('frames'),
   partBytes: values['part-mb'] ? Math.round(Number(values['part-mb']) * (1 << 20)) : undefined,
+  poster: values['no-poster'] ? false : num('poster-frame'),
 }).filter(([, v]) => v !== undefined));
 if (values.times) options.times = JSON.parse(await readFile(values.times, 'utf8'));
 

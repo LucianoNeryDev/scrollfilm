@@ -95,6 +95,13 @@ export class Film {
     this.seeker = null; // without WebCodecs
     this.backend = null; // 'webcodecs' or 'video'
     this.decoderSource = null;
+    // A decoder can accept the film and then fail on every frame (Chromium's
+    // GPU decoder under SwiftShader does): after such a failure the next one
+    // prefers software, and the other way round.
+    this.software = false;
+    this.outSinceStart = false;
+    this.loading = 0; // counts load() calls: only the latest one switches the film
+    this.destroyed = false;
     this.fed = -1;
     this.flushing = false;
     this.needKey = true;
@@ -109,6 +116,14 @@ export class Film {
     this.has = (i) => this.decoded.has(i);
     this.renderer = null; // made by load(), once it is known how the film plays
     this.videoFrame = -1; // without WebCodecs: the frame the video shows
+    // Unless the page decides, the film follows the visitor's motion
+    // setting, also when it changes while the page is open.
+    if (!('reducedMotion' in options) && typeof matchMedia !== 'undefined') {
+      this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+      this.onMotion = () => { this.o.reducedMotion = this.motion.matches; };
+      this.onMotion();
+      this.motion.addEventListener?.('change', this.onMotion);
+    }
     if (typeof ResizeObserver !== 'undefined') {
       this.resizer = new ResizeObserver(() => this.resize());
       this.resizer.observe(canvas);
@@ -119,8 +134,12 @@ export class Film {
   // Resolves once every part has downloaded (or failed for good); frames
   // show as soon as their part is in.
   async load(src) {
+    const call = ++this.loading;
     const resolved = await resolveSource(src, { cache: 'no-cache' });
     this.backend ??= !this.o.forceVideo && await webcodecs(resolved.video) ? 'webcodecs' : 'video';
+    // A later load() was made while this one waited for its manifest: that
+    // one wins, whichever answers first.
+    if (call !== this.loading || this.destroyed) return undefined;
     // Played by a <video>, the film shows through a transparent canvas that
     // only draws the overlays.
     this.renderer ??= createRenderer(this.canvas, {
@@ -171,6 +190,7 @@ export class Film {
   follow(el = document.documentElement) {
     let raf = 0;
     const tick = (now) => {
+      if (this.destroyed) return;
       const r = el.getBoundingClientRect();
       const len = r.height - innerHeight;
       this.seek(len > 0 ? -r.top / len : 0);
@@ -203,6 +223,7 @@ export class Film {
     const s = this.source;
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.last = now;
+    if (this.destroyed) return false;
     if (this.stats) { this.stats.refreshes++; if (dt > 0.034) this.stats.slow++; }
     if (!s) return false;
     const o = this.o;
@@ -366,27 +387,34 @@ export class Film {
     this.pending.clear();
     this.flushing = false;
     this.needKey = true;
+    this.outSinceStart = false;
     this.decoder = new VideoDecoder({
       output: (vf) => {
         const i = vf.timestamp;
         this.pending.delete(i);
         this.outAt = performance.now();
+        this.outSinceStart = true;
         if (this.stats) this.stats.decoded++;
+        this.dirty = true;
         // Every frame is decoded, the codec needs them all, but going faster
         // than a frame a refresh only the ones the screen can show are kept.
-        const shows = this.hopping || Math.abs(i - this.view) <= 1.5 || (i - Math.round(this.view)) % this.stride === 0;
-        if (source === this.decoderSource && i >= this.lo && i <= this.hi && shows && !this.decoded.has(i)) {
-          const tex = this.renderer.upload(vf);
-          if (tex) this.decoded.set(i, tex);
+        // The frame goes back to the decoder even if the upload throws.
+        try {
+          const shows = this.hopping || Math.abs(i - this.view) <= 1.5 || (i - Math.round(this.view)) % this.stride === 0;
+          if (source === this.decoderSource && i >= this.lo && i <= this.hi && shows && !this.decoded.has(i)) {
+            const tex = this.renderer.upload(vf);
+            if (tex) this.decoded.set(i, tex);
+          }
+        } finally {
+          vf.close();
         }
-        vf.close();
-        this.dirty = true;
       },
       error: (e) => {
         if (this.stats) this.stats.error = String(e);
-        if (source !== this.decoderSource) return;
+        if (source !== this.decoderSource || this.destroyed) return;
         // A decoder can die (a GPU reset, a bad frame): start a new one, but
-        // not forever.
+        // not forever. One that never gave a frame is tried the other way.
+        if (!this.outSinceStart) this.software = !this.software;
         if (++this.failures <= 5) { this.startDecoder(source); return; }
         this.onError?.(e);
       },
@@ -398,6 +426,7 @@ export class Film {
       codedWidth: v.width,
       codedHeight: v.height,
       optimizeForLatency: true,
+      hardwareAcceleration: this.software ? 'prefer-software' : 'no-preference',
     });
   }
 
@@ -439,6 +468,7 @@ export class Film {
     if (this.pending.size && performance.now() - Math.max(this.fedAt, this.outAt) > o.held) {
       this.flushing = true;
       d.flush().catch(() => {}).finally(() => {
+        if (d !== this.decoder) return; // replaced meanwhile: its state is the new one's
         this.flushing = false;
         this.pending.clear();
         this.needKey = true;
@@ -521,18 +551,23 @@ export class Film {
     return {
       renderer: this.renderer?.kind, backend: this.backend, frame: this.frame, position: this.view, target: this.target, time: this.time,
       travelling: this.travelling, hopping: this.hopping, stride: this.stride, pending: this.pending.size, fed: this.fed,
-      decoder: this.decoder?.state, decoded: [...this.decoded.keys()].sort((p, q) => p - q),
+      decoder: this.decoder?.state, acceleration: this.decoder ? (this.software ? 'prefer-software' : 'no-preference') : undefined, decoded: [...this.decoded.keys()].sort((p, q) => p - q),
       got: s?.got ?? 0, total: s?.total ?? 0, parts: s ? s.parts.map((p) => p.state) : [],
     };
   }
 
+  // Stops everything: the follow() loop, the downloads, the decoder or the
+  // <video>, and frees the textures. The film can't be used again.
   destroy() {
+    this.destroyed = true;
     this.active = false;
     this.resizer?.disconnect();
+    this.motion?.removeEventListener?.('change', this.onMotion);
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.seeker?.close();
+    this.seeker = null;
     this.forget();
-    for (const s of this.sources.values()) s.closed = true;
+    for (const s of this.sources.values()) s.close();
     this.renderer?.destroy();
   }
 }

@@ -27,4 +27,7 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end('not found');
   }
+}).on('error', (e) => {
+  console.error(`serve.js: ${e.message}`);
+  process.exit(1);
 }).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}/${start}/`));

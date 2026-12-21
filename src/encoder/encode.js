@@ -18,6 +18,7 @@ export const ENCODE_DEFAULTS = Object.freeze({
   start: 0, // seconds into the input
   duration: 0, // seconds of it, 0 for all
   frames: 0, // frames at most, 0 for all
+  poster: 0, // the frame written as poster.jpg, or false for none
 });
 
 // The ffmpeg arguments for an input: an image pattern (frames/%04d.png) is
@@ -98,6 +99,13 @@ async function streamSize(stream) {
   return out.toString().trim().split('\n')[0].split(',').map(Number);
 }
 
+// One frame of an H.264 stream as a JPEG, decoded from the film itself so it
+// matches it exactly: a still for pages that can't or shouldn't play the film.
+async function poster(stream, frame) {
+  return run('ffmpeg', ['-v', 'error', '-f', 'h264', '-i', 'pipe:0', '-vf', `select=eq(n\\,${frame})`,
+    '-frames:v', '1', '-q:v', '3', '-f', 'image2', '-c:v', 'mjpeg', 'pipe:1'], stream);
+}
+
 export async function encode(input, dir, options = {}) {
   const o = { ...ENCODE_DEFAULTS, ...options };
   const stream = await run('ffmpeg', ffmpegArgs(input, o));
@@ -105,6 +113,15 @@ export async function encode(input, dir, options = {}) {
   const manifest = await writeFilm(stream, dir, { partBytes: o.partBytes, times: o.times });
   manifest.width = width;
   manifest.height = height;
+  await rm(join(dir, 'poster.jpg'), { force: true });
+  if (o.poster !== false) {
+    const at = Number(o.poster);
+    if (!Number.isInteger(at) || at < 0 || at >= manifest.sizes.length) throw new Error(`no frame ${o.poster} for the poster`);
+    const jpeg = await poster(stream, at);
+    if (!jpeg.length) throw new Error(`ffmpeg wrote no poster for frame ${at}`);
+    await writeFile(join(dir, 'poster.jpg'), jpeg);
+    manifest.poster = 'poster.jpg';
+  }
   await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest));
   return manifest;
 }
